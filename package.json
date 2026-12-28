@@ -1,0 +1,39 @@
+{
+  "name": "nirmaansetu",
+  "version": "1.0.0",
+  "description": "Voice-first commerce SaaS for Indian small businesses",
+  "scripts": {
+    "test": "node --experimental-strip-types --test tests/unit.test.ts",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "e2e": "playwright test",
+    "test:db": "node tests/db-smoke.mjs",
+    "test:live": "node --env-file=.env.local --experimental-strip-types tests/live-acceptance.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.121.0",
+    "lucide-react": "1.96.0",
+    "next": "16.5.3",
+    "qrcode": "1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sharp": "0.35.6",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "@types/qrcode": "1.5.6",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.1.2"
+  },
+  "private": true
+}

@@ -1,0 +1,6 @@
+import 'server-only';
+import {verifyWebhook} from './billing-signature';
+export function billingConfigured(){return !!(process.env.RAZORPAY_KEY_ID?.startsWith('rzp_test_')&&process.env.RAZORPAY_KEY_SECRET&&process.env.RAZORPAY_WEBHOOK_SECRET&&process.env.RAZORPAY_STARTER_PLAN_ID&&process.env.RAZORPAY_BUSINESS_PLAN_ID)}
+export function providerPlan(plan:string){return plan==='starter'?process.env.RAZORPAY_STARTER_PLAN_ID:plan==='business'?process.env.RAZORPAY_BUSINESS_PLAN_ID:undefined}
+export async function razorpay(path:string,body?:unknown){if(!billingConfigured())throw Error('Razorpay test billing is not configured. Live payments are disabled.');const auth=Buffer.from(process.env.RAZORPAY_KEY_ID+':'+process.env.RAZORPAY_KEY_SECRET).toString('base64');const r=await fetch('https://api.razorpay.com/v1/'+path,{method:body?'POST':'GET',headers:{Authorization:'Basic '+auth,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(18000)});if(!r.ok)throw Error('Razorpay test request failed. Check test keys and plan configuration.');return r.json()}
+export function signedWebhook(raw:string|Buffer,signature:string){return verifyWebhook(raw,signature,process.env.RAZORPAY_WEBHOOK_SECRET)}

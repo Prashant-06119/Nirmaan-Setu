@@ -1,0 +1,2 @@
+import {defineConfig} from '@playwright/test';
+export default defineConfig({testDir:'./tests',testMatch:'**/*.spec.ts',use:{baseURL:'http://127.0.0.1:3001',headless:true,launchOptions:process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']}:{}},webServer:{command:'npm run start -- --hostname 127.0.0.1 --port 3001',url:'http://127.0.0.1:3001',reuseExistingServer:!process.env.CI,timeout:60000},reporter:'list'});
