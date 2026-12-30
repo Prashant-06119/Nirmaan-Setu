@@ -135,3 +135,5 @@
 .composed-store.font-editorial :is(h1,h2,h3,.shop-brand){font-family:Georgia,'Times New Roman',serif;font-weight:500}
 .composed-store.font-warm :is(h1,h2,h3,.shop-brand){font-family:'Trebuchet MS',Arial,sans-serif;font-weight:600}
 @media(prefers-reduced-motion:no-preference){.composed-store.motion-quiet .compose-hero-copy{animation:compose-arrive .5s ease-out both}@keyframes compose-arrive{from{opacity:.35;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}}
+/* Photo-opt-out must not leave an empty column in any hero variant. */
+.compose-hero.no-media{grid-template-columns:minmax(0,1fr)}

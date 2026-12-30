@@ -22,5 +22,12 @@ test('manual design composition supports distinct industries, persistence, palet
  await page.getByLabel('Hero composition').selectOption('reverse');await expect(store.locator('.hero-reverse')).toBeVisible();
  await page.getByRole('button',{name:'midnight composition palette'}).click();await expect(store).toHaveCSS('background-color','rgb(18, 27, 41)');
  await page.getByLabel('Illustrative hero imagery').selectOption('none');await expect(store.locator('.compose-hero-media')).toHaveCount(0);
+ // Photo-free hero variants must retain the full content width.
+ for(const hero of ['editorial','showcase','offset','split','centered','minimal','poster','framed','cinematic','reverse']){
+  await page.getByLabel('Hero composition').selectOption(hero);
+  const section=store.locator('.compose-hero');
+  await expect(section).toHaveClass(new RegExp('hero-'+hero));
+  expect(await section.evaluate(el=>getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length)).toBe(1);
+ }
  await page.getByRole('button',{name:'Save draft'}).click();await page.reload();await expect(page.locator('.composed-store .hero-reverse')).toBeVisible();await expect(page.locator('.compose-hero-media')).toHaveCount(0);
 });

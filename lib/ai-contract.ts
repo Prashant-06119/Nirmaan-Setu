@@ -43,7 +43,7 @@ const nullablePrice=z.number().nullable();
 const requiredAppearance=z.object({
  preset:z.enum(presetIds).nullable(),font:z.enum(['modern','editorial','warm']).nullable(),
  navigation:z.enum(['sections','pages']).nullable(),density:z.enum(['spacious','compact']).nullable(),
- composition:z.literal('v2').nullable(),palette:z.enum(compositionOptions.palette).nullable(),hero:z.enum(compositionOptions.hero).nullable(),
+ composition:z.enum(['v2']).nullable(),palette:z.enum(compositionOptions.palette).nullable(),hero:z.enum(compositionOptions.hero).nullable(),
  catalogue:z.enum(compositionOptions.catalogue).nullable(),story:z.enum(compositionOptions.story).nullable(),
  contact:z.enum(compositionOptions.contact).nullable(),navStyle:z.enum(compositionOptions.navStyle).nullable(),
  corners:z.enum(compositionOptions.corners).nullable(),motion:z.enum(compositionOptions.motion).nullable(),visual:z.enum(compositionOptions.visual).nullable()
