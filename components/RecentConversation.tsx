@@ -1,0 +1,3 @@
+import React from 'react';
+export type ConversationTurn = {request:string; questions:string[]};
+export default function RecentConversation({thread}:{thread:ConversationTurn[]}){if(!thread.length)return null;return <details className="details-panel"><summary>Recent conversation</summary><p className="muted">Up to 3 instructions, shortened to 1,500 characters. Cleared when the draft changes.</p><ol>{thread.map((turn,i)=><li key={i}><p><strong>You:</strong> {turn.request}</p>{turn.questions.length>0&&<><p><strong>AI questions:</strong></p><ul>{turn.questions.map((q,j)=><li key={j}>{q}</li>)}</ul></>}</li>)}</ol></details>}

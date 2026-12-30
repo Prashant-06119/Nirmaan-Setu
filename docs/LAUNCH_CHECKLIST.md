@@ -1,26 +1,22 @@
-# Commercial launch gates
+# Release candidate launch gates
+See RELEASE_CANDIDATE.md for the eight-phase implementation matrix and MARKET_LAUNCH.md for pilot targets.
 
-## Implemented and checked locally
-- [x] Premium marketing site, owner workspace, responsive preview and usable local demo.
-- [x] Recorder, playback and audio upload UI; consent and text fallback.
-- [x] Approved GroqCloud-compatible real provider adapters (credentials still needed), validated proposal patch, current-store context, review/apply/discard, failure messages and credit limits.
-- [x] Four industry-relevant layouts, catalogue CRUD, featured products, local image compression, search, click-to-call, WhatsApp, maps link and product details.
-- [x] Private draft and public snapshot, version restore/undo/redo, optimistic revision and RLS-tested migrations; actual Supabase hosting still needs testing.
-- [x] Private product media reservation, server-side WebP optimization, owner-signed preview and approved-storefront proxy implementation.
-- [x] QR download, printable shop poster, share link, real analytics RPC and distributed event throttling.
-- [x] Auth integration, guarded admin API, plan product/credit/media quotas, audit events, support and data export/deletion implementation.
-- [x] Razorpay test-key-only billing adapter, exact-body signature verification and SQL webhook deduplication.
-- [x] CI, environment template, local unit/SQL/browser tests and opt-in live acceptance harness.
+## Local engineering gate
+- [x] Existing stack and core workflows preserved; explicit demo vs signed-in fail-closed state.
+- [x] Typed AI proposal with review and conversational refinement, preserved facts and controls.
+- [x] Premium responsive editor, four layout presets, café sample, logo, social links, visibility and localized storefront labels.
+- [x] Private media / public approved snapshots, optimistic revision, SQL ownership, branding entitlement and downgrade tests.
+- [x] Real event-count analytics with period controls, no fabricated activity.
+- [x] Razorpay test-only signatures, replay fixture, conservative checkout reservation and cancellation status.
+- [x] Auth gates, recent deletion sign-in, RLS, admin moderation audit, bounded inputs and controlled errors.
+- [x] Local dependency install, typecheck, unit tests, PGlite SQL suite, production build, Chromium browser suite, npm production dependency audit (see current VERIFICATION.md).
 
-## Must pass before selling
-- [ ] Dedicated Supabase project and actual hosted auth, Postgres, Storage, RLS, SQL advisor and two-tenant test.
-- [ ] Groq key and actual inference test in Hindi/Hinglish/English/Kannada; accuracy/latency/usage measurement.
-- [ ] Real account signup/email verify/password reset, voice → reviewed AI → publish → update → rollback → analytics, QR on physical device and account deletion test.
-- [ ] Razorpay sandbox checkout, payment history/reconciliation, cancel, renewal, webhook retries and failed payment tests; separate approval for live payments.
-- [ ] Provider terms and commercial hosting costs, production SMTP, backup/restore, monitoring, security/accessibility/load/Lighthouse testing, legal review.
-- [ ] Admin moderation workflows and audit review; support operations and stale media cleanup. Confirm storage, analytics, audio and AI cost controls under hostile traffic.
+## Absolute launch gates, not completed by code upload
+- [ ] Verify dedicated hosted Supabase with all three migrations, SQL preflight, two-tenant Auth/RLS/Storage, password reset and production SMTP.
+- [ ] Real Groq audio → actual transcript → proposal → follow-up → publish, regional accuracy and quota/latency.
+- [ ] Actual sandbox Razorpay lifecycle, test reconciling failed/ambiguous checkout, cancellation and renewal; separately approve any live payments.
+- [ ] Production monitoring, backup restore, measured cost/load, security/accessibility/legal review; suitable commercial Vercel/provider plans.
+- [ ] Founder pilot with consenting merchants and actual willingness-to-pay, support and incident operations.
+- [ ] Decide later scope: per-shop domains, team/multiple shops, full workspace translations, image recognition, advanced analytics, invoice/archive.
 
-## Scope gaps (first release)
-Custom domains, removing platform branding, owner membership/multiple storefronts, logo/social link support, full UI translation beyond four storefront languages, image understanding, product visibility, promotional-message/analytics assistant and advanced analytics/payment history remain incomplete. Pricing is a hypothesis and the paid entitlements currently enforced are the product/AI/media limits. Market only implemented and verified features.
-
-No commercial launch until external integration passes; no unauthorized charges.
+No production launch certificate, paid charges, or claim of actual sales.

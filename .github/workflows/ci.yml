@@ -12,9 +12,16 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run typecheck
       - run: npm test
       - run: npm run test:db
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
+      - run: CHROMIUM_PATH=$(node -p "require('playwright').chromium.executablePath()") npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-test-evidence
+          path: test-results/
+          if-no-files-found: ignore

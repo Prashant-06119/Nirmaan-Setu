@@ -40,10 +40,30 @@ try {
  for(let i=0;i<5;i++){r=await db.query("select public.reserve_ai_credit_v2($1,'transcribe',30) id",[b]);assert.equal(r.rows[0].id!==null,i<4)}
  const subject='a'.repeat(64);
  r=await db.query("select public.record_shop_event($1,'product','fake',$2) ok",[slug,subject]);assert.equal(r.rows[0].ok,false);
+ await db.exec('begin');
  for(let i=0;i<31;i++){r=await db.query("select public.record_shop_event($1,'product','p1',$2) ok",[slug,subject]);assert.equal(r.rows[0].ok,i<30)}
+ await db.exec('commit');
  r=await db.query("select public.owner_analytics_summary($1) m",[a]);assert.equal(r.rows[0].m.product,30);
  await db.exec('reset role;set role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[b]);assert.equal((await db.query('select * from public.media_assets')).rows.length,0);assert.equal((await db.query('select * from storage.objects')).rows.length,0);await assert.rejects(db.query("select public.reserve_ai_credit_v2($1,'generate',30)",[b]));
  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[a]);assert.equal((await db.query('select * from storage.objects')).rows.length,1);assert.equal((await db.query('select * from public.audit_events')).rows.length,1);
+ await db.exec('reset role;set role service_role');
+ // RC: plan entitlement, private visibility, logo ownership and period counts.
+ const revision=async()=> (await db.query("select updated_at::text rev from public.storefronts where owner_id=$1",[a])).rows[0].rev;
+ const save=async(data)=>db.query("select public.save_store_v3($1,'example',$2::jsonb,true,$3::timestamptz)",[a,JSON.stringify(data),await revision()]);
+ await assert.rejects(save({...draft,brandHidden:true}),/Business plan required/);
+ await assert.rejects(save({...draft,logo:'asset:'+other}),/Invalid or unowned business logo/);
+ await db.query("update public.subscriptions set plan='business',status='active' where owner_id=$1",[a]);
+ const branded={...draft,logo:'asset:'+asset,brandHidden:true,products:[...draft.products,{id:'private',image:'',name:'Private product',hidden:true}]};
+ await save(branded);
+ r=await db.query("select content from public.published_storefronts where slug=$1",[slug]);assert.equal(r.rows[0].content.brandHidden,true);assert.equal(r.rows[0].content.products.length,1);assert.equal(r.rows[0].content.logo,'asset:'+asset);
+ r=await db.query("select draft from public.storefronts where owner_id=$1",[a]);assert.equal(r.rows[0].draft.products.length,2);
+ r=await db.query("select public.record_shop_event($1,'product','private',$2) ok",[slug,'c'.repeat(64)]);assert.equal(r.rows[0].ok,false);
+ await db.query("update public.subscriptions set plan='free',status='cancelled' where owner_id=$1",[a]);
+ r=await db.query("select content from public.published_storefronts where slug=$1",[slug]);assert.equal(r.rows[0].content.brandHidden,false);assert.equal(r.rows[0].content.name,branded.name);
+ r=await db.query("select public.owner_analytics_period($1,7) m",[a]);assert.equal(r.rows[0].m.product,30);
+ await db.exec('reset role;set role anon');await assert.rejects(db.query("select public.owner_analytics_period($1,7)",[a]));
+ await db.exec('reset role');const preflight=await db.query(fs.readFileSync('supabase/preflight.sql','utf8'));assert.ok(preflight.rows.every(r=>r.pass===true),JSON.stringify(preflight.rows.filter(r=>!r.pass)));
+ console.log('RC SQL passed: logo ownership, paid branding, downgrade attribution, private products absent from public snapshot and period analytics authorization.');
  await db.exec('reset role;set role service_role');await db.query("delete from public.published_storefronts where slug=$1",[slug]);r=await db.query("select public.record_shop_event($1,'pageview',null,$2) ok",[slug,'b'.repeat(64)]);assert.equal(r.rows[0].ok,false);
  console.log('SQL hardening passed: asset path/ownership, stale draft rejection, private storage RLS (metadata stand-in), global AI and burst limits, analytics throttling, audit, unpublish.');
  console.log('SQL smoke passed: migration, private draft isolation, cross-tenant denial, service-only mutation, snapshot isolation, free product limit, credit cap, billing event idempotency and public publishing.');

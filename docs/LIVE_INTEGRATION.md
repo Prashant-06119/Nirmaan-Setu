@@ -1,29 +1,23 @@
-# Live integration — gated on founder credentials
+# Live acceptance — dedicated NirmaanSetu environment only
 
-As of 28 December 2026, the founder approved GroqCloud Free and requested that the existing Yuktam Supabase project(s) remain untouched. The connected organization could not create another free project due to its active-project limit. No new project was created. GroqCloud console requires sign-in and no API key is present in the development environment. Do not enable billing.
+No connected NirmaanSetu Supabase project was visible on 30 December 2026; only Yuktam was accessible, and was not modified. The founder approved GroqCloud Free, not paid billing. Real keys must stay in the user's private environment. See OPERATIONS.md for migrations, preflight and Vercel configuration.
 
-## Configuration
-1. Arrange a separate Supabase project; use its Project URL, publishable key and service-role/secret key exclusively. Run both migration files, in order, in that project's SQL Editor. Never run them against Yuktam. Confirm email authentication and configure redirect URLs for login and recovery. Check Supabase database/security advisors and bucket privacy in the dashboard.
-2. In VS Code PowerShell: `Copy-Item .env.example .env.local`. Fill ONLY your new project's credentials and an authorized GroqCloud Free key. Leave Razorpay blank unless authorized to perform test-mode setup. Secret keys remain in .env.local (ignored by Git).
-3. `npm ci`, then `npm run dev`. Verify http://localhost:3000/api/health. The flags report configuration presence, **not** successful provider/network verification.
-4. Sign up, confirm your email, create a password reset and test the recovery link. Google sign-in requires a configured OAuth app.
-5. Record a short benign, synthetic shop description in Hindi/Hinglish. Consent, transcribe it, correct the text, generate and review. Repeat in English and Kannada and measure accuracy and timing. Never submit sensitive customer data or real secrets as test input.
-
-## Opt-in automated real integration
-The included `tests/live-acceptance.ts` requires the app running with the same new project and configured provider. It creates two synthetic emails using the Supabase admin API and consumes 3 actual AI attempts; no payments. It checks real login, STT response, AI extraction with factual price, image processing & private Storage, private save, RLS cross-tenant rejection, public publish, analytics, AI edit, snapshot isolation, versions, unpublish and cleanup. It does not check actual inbox delivery or speech accuracy. Use only a dedicated test project. Set the following in your private .env.local:
+## Actual voice → website test
+1. Create/choose a separate NirmaanSetu staging project. Verify exact ref; never point to Yuktam or a production customer DB.
+2. Apply three migrations (only pending ones), verify supabase/preflight.sql. Set .env.local: correct URL and keys, APP URL, GROQ_API_KEY, independent ANALYTICS_HASH_SECRET. Start app.
+3. Record a short synthetic café description (no real personal data): "Meri café ka naam Nirmaan QA Café hai, Bengaluru mein hai, 10 am se 8 pm. Cappuccino 140 rupaye aur cold coffee 170 rupaye." Save as .weba, .webm, .mp3, .wav etc. Use a file <3.75 MB.
+4. Set local test variables (PowerShell):
+```powershell
+$env:NIRMAAN_LIVE_TEST = "1"
+$env:TEST_SUPABASE_URL_MATCH = "https://YOUR-DEDICATED-STAGING-REF.supabase.co"
+$env:TEST_APP_URL = "http://localhost:3000"
+$env:TEST_AUDIO_FILE = "C:\path\to\your-synthetic-audio.webm"
+npm run test:live
 ```
-NIRMAAN_LIVE_TEST=1
-TEST_SUPABASE_URL_MATCH=<exact dedicated project URL>
-TEST_APP_URL=http://localhost:3000
-TEST_AUDIO_FILE=<absolute path to a short synthetic business speech file>
-```
-Then run `npm run test:live` in another terminal. It attempts to delete only the two synthetic accounts it creates. A cleanup error reports the synthetic user ID; remove that account and its media manually only after verification. If the test fails, fix the actual issue; do not disable or fake the test.
+The harness creates two synthetic users, transcribes real audio, sends the actual transcript into AI, refines a follow-up with known prices, tests actual Storage/logo, tenant denial, draft/public isolation, 7-day analytics, real price edit, unpublish and account deletion. It uses up to four AI attempts for the first test account; avoid repeating in quick succession. Its cleanup runs on failure too. Do not run against production. Inspect actual transcript accuracy yourself; successful output alone is not accuracy proof.
 
-## Separate test-mode billing gate
-Use actual Razorpay test credentials and two test plans; configure signed webhook callback. Test checkout, cancellation, duplicate and delayed webhooks, active entitlements, declined payment and reconciliation. The current subscription checkout implementation does not support live keys. A financial/legal/privacy review and production provider agreements are necessary before accepting money.
+5. Manually repeat using your real account with Hindi, Hinglish, Kannada and English; approve only correct prices/contact/hours. Confirm email signup/reset, Google optional, QR on real phone, uploads, version restore, stale revision, account deletion after fresh sign-in. Compare with accepted transcript, measure response time, failures and credits.
+6. If provider errors, verify model access and quota; if database flag or reserve RPC fails, use preflight in correct project. Never enable billing to make a test pass without approval.
 
-## Operational launch gates
-- Confirm limits and costs for Supabase, Groq, commercial hosting and transactional email. Free plans have usage and eligibility limits; NirmaanSetu is not entitled to unlimited free resources. For production, consider the actual commercial hosting plan and obtain approval before spending.
-- Monitor usage per model; reserved/failed attempts consume credits. The configured cap is a request ceiling, not a monetary guarantee. Verify audio upload duration independently before increasing limits.
-- Set up backup/restore, support inbox, incident response, monitoring and abuse/moderation. Check stream limits, image storage retention (saved versions retain old images), database row volume, analytics throttle retention and provider privacy.
-- Verify an explicit commercial launch checklist, payment flow, accessibility audit, actual Lighthouse/slow-device test, live integration and legal review. Deploy only a separate NirmaanSetu project after founder approval.
+## Razorpay gated test
+Leave all RAZORPAY_* variables blank unless founder authorizes sandbox setup. Use rzp_test_* only. Create two test-mode provider plans corresponding to pricing hypotheses, configure test webhook (/api/billing/webhook) and secret. Test checkout success, pending state, failed payment, signed/replayed/bad signature webhooks, cancellation, downgrade attribution, renewal, and reconciliation after ambiguous network error. Verify status and provider dashboard before unlocking creating reservation. No live checkout or real card/bank data.

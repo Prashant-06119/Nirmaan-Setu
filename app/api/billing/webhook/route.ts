@@ -8,6 +8,6 @@ export async function POST(req:Request){try{if(!billingConfigured())return err('
  if(!String(event.event).startsWith('subscription.'))return Response.json({ok:true});
  const sid=event.payload?.subscription?.entity?.id;if(typeof sid!=='string'||!/^sub_[A-Za-z0-9]+$/.test(sid))return err('Missing subscription.');
  const db=adminClient();const {data:current,error}=await db.from('subscriptions').select('pending_plan').eq('provider_subscription_id',sid).maybeSingle();if(error)return err('Billing database unavailable.',503);if(!current)return Response.json({ok:true});
- const fetched=await razorpay('subscriptions/'+sid);if(fetched.plan_id!==providerPlan(current.pending_plan))return err('Plan mismatch.',400);
- const result=await db.rpc('apply_subscription_event',{p_event:id,p_subscription:sid,p_plan:current.pending_plan,p_status:fetched.status,p_checked_at:new Date().toISOString()});if(result.error)return err('Webhook transaction failed.',503);return Response.json({ok:true});
+ const checkedAt=new Date().toISOString();const fetched=await razorpay('subscriptions/'+sid);if(fetched.id!==sid||fetched.plan_id!==providerPlan(current.pending_plan))return err('Plan mismatch.',400);
+ const result=await db.rpc('apply_subscription_event',{p_event:id,p_subscription:sid,p_plan:current.pending_plan,p_status:fetched.status,p_checked_at:checkedAt});if(result.error)return err('Webhook transaction failed.',503);return Response.json({ok:true});
  }catch(e){return err(e instanceof Error&&e.message.includes('too large')?'Payload too large.':'Webhook processing unavailable.',e instanceof Error&&e.message.includes('too large')?413:503)}}

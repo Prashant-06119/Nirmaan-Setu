@@ -1,21 +1,25 @@
-# Verification report — 28 December 2026
+# Verification — NirmaanSetu 1.0.0-rc.1 (30 December 2026)
 
-## Executed on local project
-- TypeScript: passed.
-- Next.js production build: passed, including the new media endpoints.
-- Node unit tests: **16/16 passed**, covering schemas, unsafe images, duplicate IDs, price and required-business validation, safe slugs, WhatsApp links, deterministic AI patch fixture behavior (preservation, unknown/conflicting edits, no image injection), context minimization, locale labels and webhook signatures. AI fixture tests are contract tests, NOT actual inference.
-- PostgreSQL-compatible PGlite smoke: **both SQL migrations passed**. Tests use synthetic Supabase Auth and Storage metadata schemas; checked RLS/service privileges, cross-tenant denial, separate public snapshot, free product limits, old monthly credit and new global/burst reservations, billing event idempotency, media ownership and storage metadata access, optimistic revision conflicts, audit entries, distributed analytics rate limits, invalid product events and unpublish.
-- Playwright: **8/8 passed** in Chromium, including marketing/product search/dialog, local editing, undo/redo, draft/version persistence, QR/download, catalogue CRUD, unavailable-AI and publish guards, mobile horizontal overflow, recording consent, simulated microphone device capture/playback, unauthorized API/media requests, Hindi preview label, featured toggle, corrupt-upload rejection, valid PNG local compression/upload and printable QR poster download. Initially one newly added browser test failed due to corrupt PNG fixture; replaced it with a generated valid fixture and explicitly verified corrupt rejection. Full rerun passed.
-- npm production dependency audit: **0 reported vulnerabilities** at test time; not a full application security assessment.
-- Screenshots refreshed from the latest local tests; demo content is explicitly labelled.
+Executed against the extracted user's Phase 1 patch, upgraded in place, no external secrets. Node 24.24.0, locked dependencies, Next.js 16.5.3. No hosted database mutated or production deployment performed.
 
-## External integration status
-**Not run:** Supabase hosted authentication, database RPCs, Storage upload/signed URLs, real LLM and STT calls, cloud publication/analytics, real Google auth and reset email, Razorpay sandbox checkout/webhook/cancellation, physical microphone hardware, load and Lighthouse, WCAG audit. The opt-in real acceptance script was added and type checked, but not executed. The Supabase organization refused new free project creation after reaching its active-project limit, and founder directed us to keep Yuktam untouched. Groq console requires sign-in, no key supplied. No billing activated and no external deployment.
+| Gate | Actual result |
+|---|---|
+| npm ci | Passed (initial offline cache miss, online registry retry installed 77 packages). |
+| npm run typecheck | Passed on final source. |
+| npm test | 24/24 passed. |
+| npm run test:db | Passed all three migrations, plus the read-only preflight query. |
+| npm run build | Passed on final source (Next.js/Turbopack production). |
+| CHROMIUM_PATH=/tmp/chromium npm run e2e | 9/9 passed on final production build (19.5 s). |
+| npm audit --omit=dev --audit-level=high | 0 vulnerabilities reported at test time, not a complete application security assessment. |
 
-## Remaining commercial issues
-- Real provider correctness, latency, regional-language and noise tests before launch.
-- Product photo lifecycle/reclamation; storage metadata test is not actual hosted Storage. Export contains business JSON and image references, not an image archive.
-- Larger catalogue changes use up to 40 context candidates to control tokens; results need human review. Other regional languages besides Hindi/Kannada/Hinglish/English fall back to English UI chrome.
-- Current platform limit is one storefront per owner, with four reusable visual layouts. No arbitrary AI-generated executable website code. Custom domains, advanced analytics, logo/social integration, visibility controls, image understanding, detailed payment history and priority support are not delivered.
-- Razorpay test-mode only. Payment reconciliation and retries must be verified; no live billing/paid access promised.
-- More extensive hardening remains: trusted-proxy filtering, upload-duration confirmation for compressed files, media/throttle retention cleanup, comprehensive rate limits, accessibility, email service, legal/privacy review, provider terms, backups and monitoring. Do not advertise production readiness.
+## Tested behavior
+- Unit: schema, URL/image validation, duplicate product IDs, prices, required details, canonical origin, safe WhatsApp links, deterministic review changes, bounded follow-up history, AI patch fixtures and protected fields, all supported storefront labels, billing signature and URL/lifecycle policy, recent authentication claims. AI fixtures validate the contract, not live inference.
+- PGlite PostgreSQL-compatible schema smoke: three migrations, RLS, service-only RPCs, separate draft/public versions, stale revision, owner media path/metadata, plan and burst/global quota, event throttle and id handling, billing webhook idempotency, logo ownership, hidden products absent from public JSON, Business-plan attribution entitlement/downgrade, 7-day period counts, unauthorized access and SQL preflight. Synthetic Auth/Storage metadata only, **not hosted Supabase**. Initial minute-window test crossed a real minute boundary; test now runs in a transaction. Preflight must be executed as SQL Editor's admin role, so the local fixture was corrected to use the owner role, not service role.
+- Real Chromium browser: public demo marketing/search/product detail; local draft, save/reload/history/undo/redo; catalogue CRUD, unavailable-AI and publish guards; mobile viewport and consent; synthetic-device recording and playback; unauthorized APIs/media; corrupt PNG rejection, valid image compression, QR and printable poster; café sample, preset, social profile, logo, hidden products, local persistence. No real microphone hardware/audio inference. Default browser CDN was unavailable; a temporary npm-packaged Chromium binary was used in the test environment without modifying project dependencies.
+- Fresh screenshots: docs/screenshots/marketing.png, workspace.png, mobile.png and cafe-editor.png. The owner and businesses are illustrative demo data.
+- GitHub CI steps defined but not newly pushed or run remotely. No staging/prod deployment.
+
+## Not verified / remaining
+Actual Groq generation and Whisper transcription, Supabase Auth/Storage/schema/RLS on the intended hosted project, cloud publishing and analytics, real signup/SMTP/OAuth, physical microphone/camera QR scan, Razorpay sandbox transaction/webhook/cancel/renewal, production load/monitoring/restore, full accessibility, native translation quality, formal security and legal review, real pilot/market validation. Only the unrelated Yuktam project was visible in Supabase connector on this turn; no access to intended NirmaanSetu project or its keys. Do not treat health configuration flags as inference or payment proof.
+
+Per-shop custom domain routing/verification, team and multi-shop accounts, payment archive/invoices, deeper analytics, full owner-workspace localization and image understanding are not delivered; the market launch plan explicitly defers these. The RC contains actual code in all eight workstreams with external release gates outstanding. No live payments enabled, no paid services enabled, no marketing claims of complete production readiness.

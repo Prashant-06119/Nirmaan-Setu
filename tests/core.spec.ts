@@ -25,3 +25,24 @@ test('media endpoints fail closed with invalid or unauthenticated requests',asyn
  const get=await request.get('/api/media/demo-sharma-fashion/invalid/invalid.webp');expect(get.status()).toBe(404);
  const health=await request.get('/api/health');expect(health.ok()).toBeTruthy();expect((await health.json()).ai).toBe(false);
 });
+test('café preset, social links, uploaded logo and hidden catalogue products persist locally',async({page})=>{
+ await page.goto('/shop/demo-bean-bloom');await expect(page.getByRole('heading',{name:'Cappuccino'})).toBeVisible();await expect(page.getByText(/DEMONSTRATION STOREFRONT/)).toBeVisible();await page.goto('/workspace');await page.getByRole('button',{name:'Try café example'}).click();await page.getByText('Manual business details').click();
+ await page.getByLabel('Business category').selectOption('Food & Café');
+ await page.getByLabel('Business name').fill('Bean & Bloom');
+ await page.getByRole('button',{name:'Café',exact:true}).click();
+ await expect(page.locator('.storefront.category-food.layout-studio')).toBeVisible();
+ await expect(page.locator('.shop-nav')).toContainText('Menu');
+ await page.getByLabel('Instagram profile URL').fill('https://www.instagram.com/beanandbloom');
+ await expect(page.locator('.shop-contact').getByRole('link',{name:'Instagram'})).toHaveAttribute('href','https://www.instagram.com/beanandbloom');
+ const logo=await sharp({create:{width:32,height:32,channels:3,background:'#b67b40'}}).png().toBuffer();
+ await page.getByLabel('Business logo').setInputFiles({name:'logo.png',mimeType:'image/png',buffer:logo});
+ await expect(page.locator('.shop-logo img')).toBeVisible();
+ await expect(page.getByLabel('Hide NirmaanSetu branding (Business plan)')).toBeDisabled();
+ await page.getByRole('button',{name:'Catalogue',exact:true}).click();await page.getByLabel('Hide from website').first().check();
+ await page.getByRole('button',{name:'Voice builder',exact:true}).click();
+ await expect(page.locator('.shop-products').getByRole('heading',{name:'Espresso'})).toHaveCount(0);
+ await page.getByRole('button',{name:'Save draft'}).click();await expect(page.getByRole('status')).toContainText('Draft saved on this browser');
+ await page.reload();await expect(page.locator('.shop-brand')).toHaveText('Bean & Bloom');await expect(page.locator('.shop-logo img')).toBeVisible();
+ await expect(page.locator('.shop-products').getByRole('heading',{name:'Espresso'})).toHaveCount(0);
+ await page.screenshot({path:'test-results/cafe-editor.png',fullPage:true});
+});

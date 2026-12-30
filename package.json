@@ -1,6 +1,6 @@
 {
   "name": "nirmaansetu",
-  "version": "1.0.0",
+  "version": "1.0.0-rc.1",
   "description": "Voice-first commerce SaaS for Indian small businesses",
   "scripts": {
     "test": "node --experimental-strip-types --test tests/unit.test.ts",
@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "e2e": "playwright test",
     "test:db": "node tests/db-smoke.mjs",
-    "test:live": "node --env-file=.env.local --experimental-strip-types tests/live-acceptance.ts"
+    "test:live": "node --env-file=.env.local --experimental-strip-types tests/live-acceptance.ts",
+    "preflight": "node scripts/preflight.mjs"
   },
   "keywords": [],
   "author": "",

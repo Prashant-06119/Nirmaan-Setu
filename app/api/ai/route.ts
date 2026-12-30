@@ -3,6 +3,7 @@ import {boundedJson,boundedForm,errorResponse,err,adminClient} from '@/lib/serve
 import {understand,transcribe,validAudio,aiConfig} from '@/lib/ai';
 import {storeSchema,languages,plans,type Plan} from '@/lib/schema';
 import {z} from 'zod';
+import {followUpSchema} from '@/lib/ai-contract';
 export const maxDuration=60;
 export async function POST(req:Request){try{
  const {user}=await authed(req);const kind=req.headers.get('content-type')?.includes('multipart/form-data')?'transcribe':'generate';
@@ -24,7 +25,7 @@ export async function POST(req:Request){try{
   }
   const completed=await admin.from('ai_credits').update({status:'succeeded',completed_at:new Date().toISOString(),model:config.model,input_tokens:usage.input,output_tokens:usage.output}).eq('id',id).eq('owner_id',user.id);
   if(completed.error)throw Error('Usage accounting unavailable. No draft was changed.');
-  return Response.json(result);
+  return Response.json(result,{headers:{'Cache-Control':'no-store'}});
  }catch(e){await admin.from('ai_credits').update({status:'failed',completed_at:new Date().toISOString(),model:config.model}).eq('id',id).eq('owner_id',user.id);return errorResponse(e)}
  }catch(e){return errorResponse(e)}}
-const bodySchema=z.object({transcript:z.string().trim().min(3).max(6000),current:storeSchema,language:z.enum(languages)});
+const bodySchema=z.object({transcript:z.string().trim().min(3).max(6000),current:storeSchema,language:z.enum(languages),history:followUpSchema.optional()});
