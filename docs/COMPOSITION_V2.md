@@ -1,0 +1,18 @@
+# Composition v2 — premium storefront upgrade
+
+## Design contract
+Local merchant speaks once, reviews actual changes, refines the appearance and approves publication. Shopper should see the business identity, relevant products and genuine contact details first. Premium visual treatments are industry-specific, responsive and restrained; no fabricated reviews, product imagery, invented prices or arbitrary executable model output. The preview and public shop share the same renderer. The existing NirmaanSetu dashboard brand and legacy public snapshots remain unchanged.
+
+## Architecture
+- One existing configured LLM request (with existing bounded correction retry) supplies factual content and visual composition; no new paid services or runtime agent calls.
+- Zod validates a typed, optional `appearance.composition: 'v2'` and independent palette, hero, catalogue, story, contact, navigation, corners, motion and illustrative-image choices. Existing shops are not automatically converted; a redesign request or manual design choice opts them in. New valid proposals receive composition defaults when the model omits the optional fields; the actual business content must still come from the provider/user.
+- Ten hero choices, ten contrast-checked palettes, five catalogue layouts, four story layouts, three contact styles, three navigation styles, three corner styles and two motion settings; 18 distinct design directions are an inspiration rather than fixed whole-page templates. Section ordering and optional gallery/FAQ/testimonials remain existing features.
+- Nine locally bundled original generated category photographs. They are art direction, not actual stores or product photographs. Public illustrative hero images are labelled; merchant-owned visible product/gallery imagery takes precedence, and selecting None removes illustrative imagery. A gallery not included in the section order is never promoted into the hero. Product items without merchant photos use text-forward design instead of fake product photography. Generated images are optimized WebP assets, not external URLs or a runtime image API.
+- Studio offers independent design controls with no AI credit use; existing approval, autosave, undo/history, tenant and subscription boundaries unchanged. Static HTML export preserves palette, typography and embedded images, but is a simplified one-page portable snapshot (not a pixel-exact export).
+- All appearance fields live in existing validated JSONB snapshots; no SQL/schema migration required. Keep existing 6 migrations and restore failed-credit semantics. Roll back by redeploying the previous commit **only if no v2 drafts have been saved**; older release strict schema does not recognize v2 appearance fields. For rollback after v2 saves, revert renderer/prompt while retaining the extended validator or perform a reviewed backward-compatible migration. Never drop merchant data.
+
+## Development references
+Agency Agents upstream UI Designer, Frontend Developer, AI Engineer, Software Architect, UI Finish-Gate Reviewer, Code Reviewer and DevOps Automator used as development role guidance; not independent runtime agents. Existing Next.js/React/CSS/Zod/Supabase stack retained to avoid new dependencies.
+
+## Acceptance
+Check desktop/mobile rendered previews, all strict wire-object properties required/nullable, no arbitrary URLs/CSS, palette contrast, visible product price and search/filters/details, persistence, explicit illustrative labels and image opt-out, existing public demo and legacy draft behaviour, credit/rate/RLS SQL, production build. Real hosted provider generation still requires an authenticated test with the configured provider; no inference is represented as working based on a fixture.

@@ -1,6 +1,6 @@
 import {z} from 'zod';
 import {storeSchema,productSchema,categories,languages,type Store} from './schema.ts';
-import {presetIds,blockKeys} from './design.ts';
+import {presetIds,blockKeys,compositionOptions} from './design.ts';
 
 const productFields=productSchema.omit({id:true,image:true,hidden:true});
 export const proposalSchema=z.object({
@@ -20,7 +20,7 @@ export function applyProposal(current:Store,raw:unknown,makeId=()=>crypto.random
  }
  const products=current.products.filter(x=>!p.removals.includes(x.id)).map(x=>({...x,...p.updates.find(u=>u.id===x.id)?.changes}));
  for(const item of p.additions)products.push({...item,id:makeId(),image:''});
- const store=storeSchema.parse({...current,...p.business,products});
+ const store=storeSchema.parse({...current,...p.business,...(p.business.appearance?{appearance:{...current.appearance,...p.business.appearance}}:{}),...(p.business.seo?{seo:{...current.seo,...p.business.seo}}:{}),products});
  return {store,summary:p.summary,questions:p.questions};
 }
 export function compactContext(store:Store,transcript:string){
@@ -42,7 +42,11 @@ const nullableText=z.string().nullable();
 const nullablePrice=z.number().nullable();
 const requiredAppearance=z.object({
  preset:z.enum(presetIds).nullable(),font:z.enum(['modern','editorial','warm']).nullable(),
- navigation:z.enum(['sections','pages']).nullable(),density:z.enum(['spacious','compact']).nullable()
+ navigation:z.enum(['sections','pages']).nullable(),density:z.enum(['spacious','compact']).nullable(),
+ composition:z.literal('v2').nullable(),palette:z.enum(compositionOptions.palette).nullable(),hero:z.enum(compositionOptions.hero).nullable(),
+ catalogue:z.enum(compositionOptions.catalogue).nullable(),story:z.enum(compositionOptions.story).nullable(),
+ contact:z.enum(compositionOptions.contact).nullable(),navStyle:z.enum(compositionOptions.navStyle).nullable(),
+ corners:z.enum(compositionOptions.corners).nullable(),motion:z.enum(compositionOptions.motion).nullable(),visual:z.enum(compositionOptions.visual).nullable()
 }).strict();
 const wireBusiness=z.object({
  name:nullableText,category:z.enum(categories).nullable(),description:nullableText,headline:nullableText,

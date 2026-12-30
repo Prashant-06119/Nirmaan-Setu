@@ -1,12 +1,12 @@
 'use client';
 import {useState} from 'react';
 import {ArrowDown,ArrowUp,GripVertical,Plus,Trash2,Check,ImagePlus} from 'lucide-react';
-import {presets,fonts,moveBlock,blockNames,blockKeys,type BlockKey} from '@/lib/design';
+import {presets,fonts,moveBlock,blockNames,blockKeys,compositionOptions,compositionLabels,compositionForPreset,resolveComposition,palettes,moodImage,type CompositionKey,type BlockKey} from '@/lib/design';
 import {applyDesignPreset,orderedSections,qualityChecks,type Store} from '@/lib/schema';
 import ProductImage from './ProductImage';
 export default function StudioDesigner({store,onChange,onImage,busy}:{store:Store;onChange:(s:Store)=>void;onImage:(f:File)=>void;busy:boolean}){
  const [drag,setDrag]=useState<number|null>(null);
- const order=orderedSections(store),checks=qualityChecks(store);
+ const order=orderedSections(store),checks=qualityChecks(store),design=resolveComposition(store.appearance||{});
  const update=(patch:Partial<Store>)=>onChange({...store,...patch});
  const appearance=(patch:NonNullable<Store['appearance']>)=>update({appearance:{...store.appearance,...patch}});
  const addBlock=(key:BlockKey)=>{if(!order.includes(key))update({sectionOrder:[...order,key]})};
@@ -14,9 +14,16 @@ export default function StudioDesigner({store,onChange,onImage,busy}:{store:Stor
   <details open className="designer-card"><summary>Design collection · {presets.length} curated presets</summary>
    <p className="muted">Apply a layout and type system without changing your business facts.</p>
    <div className="preset-grid">{presets.map(p=><button type="button" key={p.id} className={'preset-tile '+(store.appearance?.preset===p.id?'chosen':'')} onClick={()=>onChange(applyDesignPreset(store,p.id))} aria-pressed={store.appearance?.preset===p.id}>
-    <div className={'preset-art theme-'+p.theme+' style-'+p.layout}><i/><b/><span/><span/><span/></div><strong>{p.name}</strong><small>{p.category}</small>
+    <div className={'preset-art theme-'+p.theme+' style-'+p.layout} style={{background:palettes[compositionForPreset(p.id).palette].soft}}>{compositionForPreset(p.id).visual!=='none'?<img src={moodImage(compositionForPreset(p.id).visual)} alt="" loading="lazy"/>:<><i/><b/><span/><span/><span/></>}</div><strong>{p.name}</strong><small>{p.category}</small>
    </button>)}</div>
    <div className="detail-form"><label>Typography<select value={store.appearance?.font||'modern'} onChange={e=>appearance({font:e.target.value as typeof fonts[number]})}>{fonts.map(f=><option key={f} value={f}>{f}</option>)}</select></label><label>Content spacing<select value={store.appearance?.density||'spacious'} onChange={e=>appearance({density:e.target.value as 'spacious'|'compact'})}><option value="spacious">Spacious</option><option value="compact">Compact</option></select></label><label>Website navigation<select value={store.appearance?.navigation||'sections'} onChange={e=>appearance({navigation:e.target.value as 'sections'|'pages'})}><option value="sections">One-page sections</option><option value="pages">Separate catalogue, about and contact pages</option></select></label></div>
+  </details>
+  <details className="designer-card" open><summary>Custom composition</summary>
+   <p className="muted">Mix and match layouts without spending an AI credit. Uploaded gallery or product photos take priority over illustrative imagery.</p>
+   {store.appearance?.composition!=='v2'&&<button type="button" className="button outline small" onClick={()=>onChange(applyDesignPreset(store,store.appearance?.preset||presets.find(p=>p.category===store.category)?.id||'essential'))}>Upgrade this design</button>}
+   <div className="composition-swatches" aria-label="Colour palette">{compositionOptions.palette.map(p=><button type="button" key={p} aria-label={p+' composition palette'} aria-pressed={store.appearance?.composition==='v2'&&design.palette===p} onClick={()=>appearance({composition:'v2',palette:p})}><span style={{background:palettes[p].bg,color:palettes[p].text,borderColor:palettes[p].accent}}>Aa</span><i style={{background:palettes[p].accent}}/><small>{p}</small></button>)}</div>
+   <div className="detail-form">{(Object.keys(compositionOptions) as CompositionKey[]).filter(k=>k!=='palette').map(key=><label key={key}>{compositionLabels[key]}<select value={design[key]} onChange={e=>appearance({composition:'v2',[key]:e.target.value} as NonNullable<Store['appearance']>)}>{compositionOptions[key].map(value=><option value={value} key={value}>{value==='none'?'None':value.charAt(0).toUpperCase()+value.slice(1)}</option>)}</select></label>)}</div>
+   <p className="muted">Illustrative hero images are generated category artwork, not photos of your shop or products. Choose None to remove them.</p>
   </details>
   <details className="designer-card" open><summary>Section editor</summary><p className="muted">Drag sections or use the arrow buttons. Essentials stay available.</p>
    {order.map((key,index)=><div className="section-sort" key={key} draggable onDragStart={()=>setDrag(index)} onDragEnd={()=>setDrag(null)} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(drag!==null)update({sectionOrder:moveBlock(order,drag,index)});setDrag(null)}}>

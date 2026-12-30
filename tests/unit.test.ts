@@ -108,3 +108,39 @@ test('domain claims accept only normalized public hostnames, not URLs or platfor
  assert.equal(validDomain('WWW.MyCoffeeShop.in.'),'www.mycoffeeshop.in');assert.equal(dnsRecord('shop.coffee.in'),'_nirmaan-verification.shop.coffee.in');
  for(const x of ['https://shop.coffee.in','shop.coffee.in/path','127.0.0.1','localhost','x.vercel.app','x.supabase.co','-bad.in','sub..in','private.local'])assert.equal(validDomain(x),null,x);
 });
+
+import {finishNewDesign} from '../lib/schema.ts';
+import {compositionOptions,resolveComposition,compositionForPreset,palettes,moodImage} from '../lib/design.ts';
+import {exportMoodRef} from '../lib/export.ts';
+test('new AI proposal composes a category-specific design while legacy storefronts remain unchanged',()=>{
+ const cafe={...blankStore,name:'Coffee shop',category:'Food & Café' as const,products:exampleCafe.products};
+ const enhanced=finishNewDesign(blankStore,cafe);
+ assert.equal(enhanced.appearance?.composition,'v2');assert.equal(enhanced.appearance?.hero,'cinematic');assert.equal(enhanced.appearance?.catalogue,'menu');assert.deepEqual(enhanced.products,cafe.products);
+ const old={...cafe,appearance:undefined};assert.deepEqual(finishNewDesign(old,old),old);
+ assert.equal(finishNewDesign(blankStore,{...cafe,appearance:{hero:'framed',visual:'none'}}).appearance?.hero,'framed');
+});
+test('design vocabulary rejects unsafe arbitrary CSS and URLs and maintains contrast',()=>{
+ for(const [field,values] of Object.entries(compositionOptions)){
+  assert.ok(values.length>=2);
+  assert.equal(storeSchema.safeParse({...exampleCafe,appearance:{composition:'v2',[field]:'url(https://bad.example)'}}).success,false);
+ }
+ const l=(c:string)=>{if(c.length===4)c='#'+c.slice(1).split('').map(x=>x+x).join('');const a=c.slice(1).match(/.{2}/g)!.map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*a[0]+.7152*a[1]+.0722*a[2]};
+ const contrast=(a:string,b:string)=>(Math.max(l(a),l(b))+.05)/(Math.min(l(a),l(b))+.05);
+ for(const [key,p] of Object.entries(palettes)){assert.ok(contrast(p.bg,p.text)>=4.5,key);assert.ok(contrast(p.soft,p.text)>=4.5,key);assert.ok(contrast(p.accent,p.onAccent)>=4.5,key);assert.ok(contrast(p.accent,p.bg)>=4.5,key);}
+ assert.equal(new Set(presets.map(p=>JSON.stringify(compositionForPreset(p.id)))).size,presets.length);
+ assert.equal(resolveComposition({preset:'espresso',visual:'none'}).visual,'none');
+});
+test('AI visual edits merge independently from existing layout and business facts',()=>{
+ const current=applyDesignPreset(exampleCafe,'espresso');
+ const next=applyProposal(current,{business:{appearance:{hero:'reverse',visual:'none'}},additions:[],updates:[],removals:[],summary:'Redesign',questions:[]}).store;
+ assert.equal(next.appearance?.palette,'coffee');assert.equal(next.appearance?.catalogue,'menu');assert.equal(next.appearance?.hero,'reverse');assert.deepEqual(next.products,current.products);
+ assert.throws(()=>applyProposal(current,{business:{appearance:{visual:'https://bad.example/photo'}},additions:[],updates:[],removals:[],summary:'Bad',questions:[]}));
+});
+test('static composition export labels embedded illustration and never exports hidden gallery hero',()=>{
+ const ref=exportMoodRef(exampleCafe);assert.equal(ref,moodImage('coffee'));
+ const html=exportHtml(exampleCafe,new Map([[ref,'data:image/webp;base64,AAAA']]),true);
+ assert.ok(html.includes('Illustrative imagery'));assert.ok(html.includes('#f6efe4'));assert.ok(html.includes('data:image/webp;base64,AAAA'));assert.ok(!html.includes('src="/storefront-mood/'));
+ const privatePhoto={image:'asset:11111111-1111-1111-1111-111111111111/22222222-2222-2222-2222-222222222222.webp',caption:'Hidden gallery'};
+ const hidden={...exampleCafe,gallery:[privatePhoto]};assert.equal(exportMoodRef(hidden),ref);assert.ok(!exportAssetRefs(hidden).includes(privatePhoto.image));
+ assert.equal(exportMoodRef({...hidden,sectionOrder:['products','about','contact','gallery']}),'');
+});

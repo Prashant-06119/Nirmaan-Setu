@@ -1,3 +1,4 @@
+import {compositionLabels} from './design.ts';
 import type {Store} from './schema';
 /** A bounded, human-readable audit of the actual proposed changes, not the model's summary. */
 export type Change={label:string;before:string;after:string};
@@ -12,6 +13,14 @@ export function describeChanges(before:Store,after:Store):Change[]{
  const result:Change[]=[];
  for(const key of Object.keys(labels) as (keyof Store)[]){
   if(!(key in before)&&!(key in after)||key==='products'||JSON.stringify(before[key])===JSON.stringify(after[key]))continue;
+  if(key==='appearance'){
+   const fields={composition:'Design engine',preset:'Design direction',font:'Typography',density:'Spacing',navigation:'Navigation mode',...compositionLabels};
+   for(const [field,label] of Object.entries(fields)){
+    const a=before.appearance?.[field as keyof NonNullable<Store['appearance']>],b=after.appearance?.[field as keyof NonNullable<Store['appearance']>];
+    if(a!==b)result.push({label,before:display(field,a),after:display(field,b)});
+   }
+   continue;
+  }
   result.push({label:labels[key],before:display(key,before[key]),after:display(key,after[key])});
  }
  const old=new Map(before.products.map(p=>[p.id,p])),next=new Map(after.products.map(p=>[p.id,p]));
