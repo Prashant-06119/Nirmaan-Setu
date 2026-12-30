@@ -1,0 +1,2 @@
+export function validDomain(value:string){const host=value.trim().toLowerCase().replace(/\.$/,'');const parts=host.split('.');if(host.length>253||parts.length<2||!parts.every(x=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(x))||!/[a-z]/.test(parts.at(-1)!)||['localhost','local','test','invalid','example','internal','onion'].includes(parts.at(-1)!)||['vercel.app','vercel.com','supabase.co','supabase.com'].some(x=>host===x||host.endsWith('.'+x)))return null;return host;}
+export const dnsRecord=(host:string)=>'_nirmaan-verification.'+host;

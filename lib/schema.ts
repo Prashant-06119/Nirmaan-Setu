@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {presetIds,fonts,blockKeys,presets,type BlockKey} from './design.ts';
 export const categories=['Fashion','Grocery','Jewellery','Electronics','Food & Café','Furniture','Beauty','Services','Other'] as const;
 export const languages=['English','Hindi','Hinglish','Kannada','Tamil','Telugu','Marathi','Gujarati','Bengali','Malayalam','Punjabi'] as const;
 const short=z.string().trim().max(160);
@@ -11,7 +12,14 @@ const socialLink=(hosts:string[])=>z.string().trim().max(300).refine(value=>{
  if(!value)return true;
  try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&hosts.includes(u.hostname.toLowerCase())&&u.pathname.length>1}catch{return false}
 });
-export const storeSchema=z.object({name:short,category:z.enum(categories),description:z.string().max(1200),headline:short,location:short,address:z.string().max(300),opening:short,holiday:short,phone,whatsapp:phone,language:z.enum(languages),theme:z.enum(['terracotta','forest','indigo','gold']),layout:z.enum(['boutique','market','studio','service']),offer:short,instagram:socialLink(['instagram.com','www.instagram.com']).optional(),facebook:socialLink(['facebook.com','www.facebook.com','m.facebook.com']).optional(),logo:z.string().max(350000).refine(x=>x===''||assetPattern.test(x)||/^data:image\/(jpeg|webp|png);base64,[a-zA-Z0-9+/=]+$/.test(x)).optional(),brandHidden:z.boolean().optional(),products:z.array(productSchema).max(200).refine(x=>new Set(x.map(y=>y.id)).size===x.length,'Duplicate product identifiers'),sections:z.array(z.enum(['products','about','contact'])).length(3).refine(x=>new Set(x).size===3)});
+const optionalAsset=z.string().max(350000).refine(x=>assetPattern.test(x)||/^data:image\/(jpeg|webp|png);base64,[a-zA-Z0-9+/=]+$/.test(x));
+export const galleryItem=z.object({image:optionalAsset,caption:z.string().trim().max(160)});
+export const faqItem=z.object({question:z.string().trim().min(1).max(160),answer:z.string().trim().min(1).max(700)});
+export const testimonialItem=z.object({name:z.string().trim().min(1).max(100),quote:z.string().trim().min(1).max(500)});
+export const appearanceSchema=z.object({preset:z.enum(presetIds).optional(),font:z.enum(fonts).optional(),navigation:z.enum(['sections','pages']).optional(),density:z.enum(['spacious','compact']).optional()}).strict();
+export const sectionOrderSchema=z.array(z.enum(blockKeys)).min(3).max(6).refine(x=>new Set(x).size===x.length&&['products','about','contact'].every(k=>x.includes(k as BlockKey)));
+export const seoSchema=z.object({title:z.string().trim().max(70),description:z.string().trim().max(170)}).strict();
+export const storeSchema=z.object({name:short,category:z.enum(categories),description:z.string().max(1200),headline:short,location:short,address:z.string().max(300),opening:short,holiday:short,phone,whatsapp:phone,language:z.enum(languages),theme:z.enum(['terracotta','forest','indigo','gold']),layout:z.enum(['boutique','market','studio','service']),offer:short,instagram:socialLink(['instagram.com','www.instagram.com']).optional(),facebook:socialLink(['facebook.com','www.facebook.com','m.facebook.com']).optional(),logo:z.string().max(350000).refine(x=>x===''||assetPattern.test(x)||/^data:image\/(jpeg|webp|png);base64,[a-zA-Z0-9+/=]+$/.test(x)).optional(),brandHidden:z.boolean().optional(),appearance:appearanceSchema.optional(),sectionOrder:sectionOrderSchema.optional(),gallery:z.array(galleryItem).max(8).optional(),faq:z.array(faqItem).max(8).optional(),testimonials:z.array(testimonialItem).max(6).optional(),seo:seoSchema.optional(),contactForm:z.boolean().optional(),products:z.array(productSchema).max(200).refine(x=>new Set(x.map(y=>y.id)).size===x.length,'Duplicate product identifiers'),sections:z.array(z.enum(['products','about','contact'])).length(3).refine(x=>new Set(x).size===3)});
 export type Store=z.infer<typeof storeSchema>;export type Product=z.infer<typeof productSchema>;
 export const blankStore:Store={name:'',category:'Fashion',description:'',headline:'',location:'',address:'',opening:'',holiday:'',phone:'',whatsapp:'',language:'English',theme:'terracotta',layout:'boutique',offer:'',products:[],sections:['products','about','contact']};
 export const exampleStore:Store={...blankStore,name:'Sharma Fashion',category:'Fashion',headline:'Everyday classics, made for you.',description:'Discover thoughtfully selected cotton clothing, timeless kurtas and easy everyday essentials at our neighbourhood boutique.',location:'Bengaluru',address:'',opening:'10 AM – 9 PM',holiday:'Sunday closed',theme:'forest',products:[{id:'kurta',name:'Cotton Kurta',description:'Soft cotton, relaxed everyday fit.',category:'Kurtas',price:799,available:true,featured:true,image:''},{id:'shirt',name:'Classic Shirt',description:'A versatile wardrobe essential.',category:'Shirts',price:499,available:true,featured:true,image:''},{id:'jeans',name:'Everyday Denim',description:'Comfortable everyday denim.',category:'Jeans',price:999,available:true,featured:false,image:''}]};
@@ -30,3 +38,17 @@ export const exampleCafe:Store={...blankStore,name:'Bean & Bloom Café',category
  {id:'cold-coffee',name:'Cold Coffee',description:'Chilled coffee served over ice.',category:'Cold drinks',price:170,available:true,featured:false,image:''},
  {id:'croissant',name:'Butter Croissant',description:'Flaky, golden pastry.',category:'Bites',price:120,available:true,featured:false,image:''}
 ]};
+
+export function orderedSections(s:Store):BlockKey[]{return s.sectionOrder||s.sections;}
+export function applyDesignPreset(store:Store,id:string):Store{const p=presets.find(p=>p.id===id);return p?{...store,layout:p.layout,theme:p.theme,appearance:{...store.appearance,preset:p.id,font:p.font}}:store;}
+export function qualityChecks(s:Store){
+ const required=missing(s);
+ const recommendations:string[]=[];
+ if(!s.headline)recommendations.push('Add a clear headline.');
+ if(!s.description)recommendations.push('Write an introduction based on your business.');
+ if(!s.products.some(p=>!p.hidden))recommendations.push('Add at least one visible product or service.');
+ if(!s.products.some(p=>!p.hidden&&p.image)&&!s.gallery?.length)recommendations.push('Add business photos you own.');
+ if(s.products.some(p=>!p.hidden&&p.price===null))recommendations.push('Confirm prices or leave them explicitly on enquiry.');
+ if(!s.seo?.title||!s.seo?.description)recommendations.push('Review search title and description.');
+ return {ready:required.length===0,required,recommendations};
+}

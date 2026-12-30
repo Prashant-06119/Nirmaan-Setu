@@ -1,4 +1,6 @@
-# NirmaanSetu 1.0.0-rc.1 — all eight workstreams
+# NirmaanSetu 1.0.0-rc.1 — historical eight-workstream baseline
+
+Superseded by the P0–P8 software upgrade, see P0_P8_UPGRADE.md.
 30 December 2026 · release candidate, not a commercial-launch certification
 
 ## What this release preserves

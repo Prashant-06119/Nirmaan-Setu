@@ -4,7 +4,7 @@ No connected NirmaanSetu Supabase project was visible on 30 December 2026; only 
 
 ## Actual voice → website test
 1. Create/choose a separate NirmaanSetu staging project. Verify exact ref; never point to Yuktam or a production customer DB.
-2. Apply three migrations (only pending ones), verify supabase/preflight.sql. Set .env.local: correct URL and keys, APP URL, GROQ_API_KEY, independent ANALYTICS_HASH_SECRET. Start app.
+2. Apply four migrations (only pending ones), verify supabase/preflight.sql. Set .env.local: correct URL and keys, APP URL, GROQ_API_KEY, independent ANALYTICS_HASH_SECRET. Start app.
 3. Record a short synthetic café description (no real personal data): "Meri café ka naam Nirmaan QA Café hai, Bengaluru mein hai, 10 am se 8 pm. Cappuccino 140 rupaye aur cold coffee 170 rupaye." Save as .weba, .webm, .mp3, .wav etc. Use a file <3.75 MB.
 4. Set local test variables (PowerShell):
 ```powershell

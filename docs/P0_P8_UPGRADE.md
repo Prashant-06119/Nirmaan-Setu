@@ -1,0 +1,34 @@
+# NirmaanSetu 1.0.0-rc.2 — P0–P8 engineering upgrade
+30 December 2026 · source release candidate, not a production launch certification.
+
+## Base and implementation approach
+The founder's existing release candidate is the base. GitHub main was checked at commit 2c93e3d32c28fbf3c1fcd4db162289fc52ce8d0b; the uploaded/extracted RC already contained additional work. This release preserves existing Next.js, TypeScript, Supabase Auth/Postgres/Storage, Groq-compatible APIs, storefronts, dashboard, catalogue, QR, WhatsApp, revisions, analytics, admin, subscription and privacy controls. No unrelated database, production deployment, paid provider, live payment, or existing GitHub branch was changed. Original MIT Agency Agents role definitions in .agents and project AGENTS.md informed engineering review; they are project instructions, not independent runtime model agents. This release is the software track, not market/legal/fundraising work.
+
+| Priority | Implemented in source | Still gated or deliberately deferred |
+|---|---|---|
+| P0 — Real integrations | Server-only Groq LLM and ASR paths, configured model, real provider errors, WebA/M4A support, migration and versioned readiness checks, dedicated live test script, opt-in same-provider fallback on definitive 404 only | Actually deploy four migrations to the intended NirmaanSetu project; test real Groq transcription/generation, auth, Storage and cloud publish |
+| P1 — Intelligent site generation | Versioned, validated factual storefront patch, 18 curated category presets composed from four base layouts, appearance/SEO/FAQ and quality checks, product and price preservation, explicit approval | No arbitrary model-generated executable code; real inference quality/latency depends on provider and needs testing |
+| P2 — Conversational workspace | Typed/voice edits, focus selector, bounded context and follow-ups, deterministic review, private conversation history of up to 50 turns, user-controlled history and deletion, opt-in idle autosave (private draft only), existing undo/redo and history | Hosted persistence acceptance; token streaming and durable asynchronous jobs are not implemented |
+| P3 — Premium storefront engine | Four responsive layouts, 18 style presets with category-specific typography/detail treatments, gallery, FAQ, genuine testimonials, SEO metadata, optional real catalogue/about/contact subpages, copy and preview | Native localization of new blocks, real device/accessibility and merchant design review |
+| P4 — Visual builder | Preset picker, typography/spacing/navigation, manual fields, keyboard-friendly section reorder/drag, catalogue edit, gallery/FAQ/testimonials/SEO, owner-approved preview and publishing, static HTML export | Not a freeform pixel canvas; HTML export is a portable one-page snapshot rather than a pixel-identical hosted or multi-page site; hosted media export needs real Storage test |
+| P5 — Voice AI | Mic consent, real local amplitude meter, noise reduction request, supported codec selection, recording pause/resume, time/size cap, playback, upload, optional auto-transcribe, eleven input languages and manual transcript correction | Not streaming ASR; actual speech accuracy across dialects and hardware requires real audio/provider acceptance |
+| P6 — AI assistant | Copy, translation, promotion, festival, SEO, design assistance through the real generation API, grounded activity metrics, facts-only patch validation, review before applying | Model answers are not guaranteed factual; no image recognition, external research, or invented customer metrics |
+| P7 — SaaS workspace | Catalogue, overview, event analytics, customer enquiry inbox/status/delete (opted-in public form), reusable private media, usage activity and token counts, conversation retention, website and business-data export, QR/share, settings, version history, existing test-mode billing | One storefront per owner as before; pagination/archive/team/multi-store and individually mapped custom domains not implemented; billing live disabled |
+| P8 — Reliability and security | Additive fourth SQL migration, RLS and service-only mutations, gallery owner checks, per-subject/merchant/platform enquiry throttle, owner-scoped idempotent request IDs, bounded payloads and provider timeout, global AI cap, optimistic draft revision, CI tests, read-only preflight and health | Hosted database and provider test, real load/restore/monitoring and independent security review before commercial use. Free-tier limits are not an SLA. |
+
+## Deploy without losing existing data
+Back up your actual NirmaanSetu database and local code. Use the correct project only, never Yuktam. Inspect supabase/preflight.sql. Apply pending migrations in sorted order:
+1. 20261228011147_initial_schema.sql
+2. 20261228013102_commercial_hardening.sql
+3. 20261230040000_release_candidate.sql
+4. 20261230050507_advanced_workspace.sql
+
+If the first two already ran, apply 3 and 4 only. If all three earlier files ran, apply only 4. Never rerun a successfully applied migration. Verify all SQL preflight rows. Keep existing .env.local privately; never commit it. Set the same keys in Vercel. Restart/redeploy only after database migration. The health check now probes workspaceSchema in addition to releaseSchema; AI and speech flags indicate **key configuration only**, not successful inference. See OPERATIONS.md.
+
+## Operational choices
+- Conversation persistence is controlled by the workspace checkbox; raw audio remains out of the app database. Recent user commands/AI summaries may contain merchant details; users can clear history. Provider handling follows the configured provider's own data terms.
+- Only owner-reviewed content is published. Enquiry data persists in owner-only table and is not sent to the LLM; the public form requires consent, opt-in configuration and a rate-limit secret. Inbox exposes the most recent 100 enquiries.
+- Reuse owned ready images only. HTML export validates schema, omits hidden products, downloads owner Storage images into data URLs (15 MB total source photos), escapes text, adds restrictive CSP and includes no JavaScript, private signed URLs, live analytics or enquiry backend. A local demo is visibly marked. It is not the exact hosted layout.
+- No automatic provider retry on quota/timeouts or ambiguous failures. LLM_FALLBACK_MODEL is blank by default; set only a separately approved alternative on the same provider. Duplicate request IDs return 409 rather than spend a second credit.
+- New migration introduces no destructive changes to existing records. New endpoints fail closed if migration/credentials are absent. Existing single-owner-store architecture intentionally retained.
+- No billing activation, no charges, no remote push or deployment performed. Actual production readiness cannot be certified using only local tests.

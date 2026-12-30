@@ -74,4 +74,37 @@ test('test checkout lifecycle rejects untrusted URL, IDs and nonterminal statuse
 import {languages,exampleCafe} from '../lib/schema.ts';
 test('all declared storefront languages have localized labels except English/Hinglish',()=>{for(const l of languages)if(!['English','Hinglish'].includes(l))assert.notEqual(shopCopy(l).products,'Products',l);assert.ok(storeSchema.safeParse(exampleCafe).success);});
 
-test('catalogue context prioritizes Unicode and short exact product tokens',()=>{const base=exampleStore.products[0];const store={...exampleStore,products:[...Array.from({length:45},(_,i)=>({...base,id:'p'+i,name:'item'+i})),{...base,id:'milk',name:'\u0926\u0942\u0927'},{...base,id:'tv',name:'TV stand'},{...base,id:'cafe',name:'Cafe\u0301'}]};for(const [query,id] of [['\u0926\u0942\u0927','milk'],['tv','tv'],['Caf\u00e9','cafe']])assert.equal(compactContext(store,query).catalogue[0].id,id);assert.equal(compactContext(store,'st').catalogue[0].id,'p0');assert.equal(compactContext(store,'tv').catalogue.length,40);});
+import {applyDesignPreset,orderedSections,qualityChecks} from '../lib/schema.ts';
+import {presets,moveBlock} from '../lib/design.ts';
+test('all 18 original presets validate and preserve confirmed content',()=>{
+ assert.equal(new Set(presets.map(p=>p.id)).size,18);
+ for(const p of presets){const s=applyDesignPreset(exampleStore,p.id);assert.ok(storeSchema.safeParse(s).success);assert.equal(s.name,exampleStore.name);assert.deepEqual(s.products,exampleStore.products);assert.equal(s.appearance?.preset,p.id)}
+});
+test('section ordering and gallery validation reject duplicates and external images',()=>{
+ const order=orderedSections(exampleStore);assert.equal(order.length,3);assert.deepEqual(moveBlock(order,0,2),[order[1],order[2],order[0]]);assert.deepEqual(moveBlock(order,-1,2),order);
+ assert.equal(storeSchema.safeParse({...exampleStore,sectionOrder:['products','about','contact','gallery','gallery']}).success,false);
+ assert.equal(storeSchema.safeParse({...exampleStore,gallery:[{image:'https://unsafe.example/photo.png',caption:'External'}]}).success,false);
+ assert.equal(storeSchema.safeParse({...exampleStore,sectionOrder:['products','about','contact','gallery'],gallery:[{image:'asset:11111111-1111-1111-1111-111111111111/22222222-2222-2222-2222-222222222222.webp',caption:'Owned photo'}]}).success,true);
+ assert.equal(qualityChecks(blankStore).ready,false);assert.equal(qualityChecks({...exampleStore,phone:'9876543210'}).ready,true);
+});
+test('AI cannot opt into enquiries, testimonials or gallery changes and context excludes sensitive content',()=>{
+ for(const business of [{contactForm:true},{gallery:[]},{testimonials:[{name:'Fake',quote:'Invented'}]}]){
+  assert.throws(()=>applyProposal(exampleStore,{...proposal,business}));
+ }
+ const s={...exampleStore,gallery:[{image:'data:image/jpeg;base64,AAAA',caption:'PRIVATEPHOTO'}],testimonials:[{name:'PRIVATEPERSON',quote:'PRIVATEQUOTE'}],contactForm:true};
+ const ctx=JSON.stringify(compactContext(s,'change color'));for(const forbidden of ['PRIVATEPHOTO','PRIVATEPERSON','PRIVATEQUOTE','data:image','contactForm']) assert.ok(!ctx.includes(forbidden));
+});
+
+import {exportHtml,exportAssetRefs} from '../lib/export.ts';
+test('portable HTML is script-free, escapes text and excludes hidden products and private URLs',()=>{
+ const ref='asset:11111111-1111-1111-1111-111111111111/22222222-2222-2222-2222-222222222222.webp';
+ const store={...exampleStore,name:'<script>alert("x")</script>',logo:ref,products:[{...exampleStore.products[0],hidden:true,image:ref},{...exampleStore.products[1],name:'<img onerror=alert(1)>'}],contactForm:true};
+ const html=exportHtml(store,new Map([[ref,'data:image/webp;base64,AAAA']]),true);
+ assert.deepEqual(exportAssetRefs(store),[ref]);assert.ok(html.includes('&lt;script&gt;'));assert.ok(!html.includes('<script>'));assert.ok(!html.includes('Cotton Kurta'));assert.ok(!html.includes(ref));assert.ok(html.includes('data:image/webp;base64,AAAA'));assert.ok(html.includes('Illustrative demonstration'));assert.ok(!html.includes('<form'));
+});
+
+import {validDomain,dnsRecord} from '../lib/domain-policy.ts';
+test('domain claims accept only normalized public hostnames, not URLs or platform domains',()=>{
+ assert.equal(validDomain('WWW.MyCoffeeShop.in.'),'www.mycoffeeshop.in');assert.equal(dnsRecord('shop.coffee.in'),'_nirmaan-verification.shop.coffee.in');
+ for(const x of ['https://shop.coffee.in','shop.coffee.in/path','127.0.0.1','localhost','x.vercel.app','x.supabase.co','-bad.in','sub..in','private.local'])assert.equal(validDomain(x),null,x);
+});

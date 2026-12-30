@@ -19,7 +19,7 @@ try{
  const response=await fetch(new URL('/api/health',target),{signal:AbortSignal.timeout(15000),cache:'no-store'});
  if(!response.ok)throw Error('Health endpoint HTTP '+response.status);
  const health=await response.json();
- const required=['databaseConfigured','database','releaseSchema','ai','speech','analytics'];
+ const required=['databaseConfigured','database','releaseSchema','workspaceSchema','platformSchema','ai','speech','analytics'];
  console.log('Target app health (database probes and provider configuration only):');
  for(const key of required) console.log((health[key]?'OK     ':'MISSING')+' '+key);
  console.log('Billing test configuration: '+(health.billing?'present':'not enabled'));

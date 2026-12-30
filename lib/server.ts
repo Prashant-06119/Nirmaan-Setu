@@ -6,10 +6,11 @@ export async function boundedBody(req:Request,max:number){const declared=Number(
 export async function boundedJson(req:Request,max=1_500_000){return JSON.parse((await boundedBody(req,max)).toString('utf8'))}
 export async function boundedForm(req:Request,max:number){const bytes=await boundedBody(req,max);return new Response(new Uint8Array(bytes),{headers:{'content-type':req.headers.get('content-type')||''}}).formData()}
 const safeErrors:Record<string,number>={
- 'Sign in required.':401,'Supabase is not configured.':503,'Server database key is not configured.':503,
+ 'Storefront not found.':404,'Storefront service unavailable. Apply the latest NirmaanSetu migration.':503,'Sign in required.':401,'Supabase is not configured.':503,'Server database key is not configured.':503,
  'AI generation is not configured.':503,'Speech transcription is not configured.':503,
  'AI provider quota or rate limit reached. Try later.':429,'AI credentials rejected by provider. Check server configuration.':503,
  'AI provider request failed. Check configured model or try later.':502,
+ 'AI provider returned an invalid response.':502,'AI provider response is too large.':502,'AI provider returned invalid JSON.':502,
  'AI returned an incomplete proposal. Try a shorter description.':502,
  'AI returned an invalid proposal. Your draft was not changed. Try a shorter, more specific request.':502,
  'Upload supported audio up to 3.75 MB.':400,'No speech detected. Try again or type your description.':422,

@@ -5,8 +5,10 @@ Use the NirmaanSetu project, NOT Yuktam. Verify the project ref and Vercel's NEX
 1. supabase/migrations/20261228011147_initial_schema.sql
 2. supabase/migrations/20261228013102_commercial_hardening.sql
 3. supabase/migrations/20261230040000_release_candidate.sql
+4. supabase/migrations/20261230050507_advanced_workspace.sql
+5. supabase/migrations/20261230061036_multi_store_jobs_domains.sql
 
-If the first two have already been applied, **do not run them again**. Open Supabase → correct project → SQL Editor → New query, paste and run supabase/preflight.sql. Read all returned rows. A false row identifies a missing RPC, trigger, RLS or bucket, not merely a missing file on your computer. Review partial migration results carefully before running any DDL. If existing schema matches 1 and 2 and RC rows are false, apply only file 3. Run preflight again; every row must be true. File 3 must be applied before the RC app; it preserves existing JSON records. Do not ignore an SQL error, do not disable RLS or give anon service privileges, and do not apply SQL to Yuktam.
+Apply only pending migrations after checking the read-only preflight against the correct project; do not rerun previously applied SQL. If the first four are already installed, apply file 5 only. All preflight rows must be true before promoting RC.3. Existing shops become primary shops. Back up before migration; never apply SQL to Yuktam. Once owners create multiple stores, do not roll the app back to an older one-store client (its reads assume one row per owner). Use a compatible RC.3 patch instead. Do not ignore an SQL error or disable RLS.
 
 ## 2. Local setup (PowerShell)
 Extract the archive to a separate folder. Keep your original project as backup. Copy your existing .env.local privately or create from .env.example. Do not commit it. Verify Node 24.
@@ -29,7 +31,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 Use output privately in .env.local and Vercel. Use project URL, publishable key, server-only service-role key, GROQ_API_KEY; preserve approved model names. Restart the dev server for env changes.
 
 ## 3. Staging and deployment
-Do not deploy before the SQL preflight succeeds. Copy RC source changes into your existing Git working tree (keep .git, .env.local; exclude node_modules, .next and test-results). Review changes with git status and git diff. Create a release branch and push it; do not force-push.
+A credential-free preview may be built before SQL preflight; do not promote it to production before SQL preflight and hosted acceptance succeed. Copy RC source changes into your existing Git working tree (keep .git, .env.local; exclude node_modules, .next and test-results). Review changes with git status and git diff. Create a release branch and push it; do not force-push.
 ```powershell
 git switch -c release/nirmaansetu-rc1
 git add .
