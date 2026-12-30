@@ -55,7 +55,9 @@ export function finishNewDesign(current:Store,proposed:Store):Store{
  if(current.name||!proposed.name)return proposed;
  const id=proposed.appearance?.preset||presetForCategory(proposed.category);
  const preset=presets.find(p=>p.id===id);
- return {...proposed,appearance:{...compositionForPreset(id),preset:id,font:preset?.font||'modern',...proposed.appearance,composition:'v2'}};
+ const order=orderedSections(proposed);
+ const sectionOrder=proposed.faq?.length&&!order.includes('faq')?[...order,'faq' as const]:proposed.sectionOrder;
+ return {...proposed,...(sectionOrder?{sectionOrder}:{}),appearance:{...compositionForPreset(id),preset:id,font:preset?.font||'modern',...proposed.appearance,composition:'v2'}};
 }
 export function qualityChecks(s:Store){
  const required=missing(s);

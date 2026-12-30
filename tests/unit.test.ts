@@ -118,6 +118,9 @@ test('new AI proposal composes a category-specific design while legacy storefron
  assert.equal(enhanced.appearance?.composition,'v2');assert.equal(enhanced.appearance?.hero,'cinematic');assert.equal(enhanced.appearance?.catalogue,'menu');assert.deepEqual(enhanced.products,cafe.products);
  const old={...cafe,appearance:undefined};assert.deepEqual(finishNewDesign(old,old),old);
  assert.equal(finishNewDesign(blankStore,{...cafe,appearance:{hero:'framed',visual:'none'}}).appearance?.hero,'framed');
+ const faq=[{question:'When are you open?',answer:'9 AM to 10 PM'}];
+ assert.ok(orderedSections(finishNewDesign(blankStore,{...cafe,faq,sectionOrder:['products','about','contact']})).includes('faq'));
+ assert.deepEqual(orderedSections(finishNewDesign(cafe,{...cafe,faq,sectionOrder:['products','about','contact']})),['products','about','contact']);
 });
 test('design vocabulary rejects unsafe arbitrary CSS and URLs and maintains contrast',()=>{
  for(const [field,values] of Object.entries(compositionOptions)){
