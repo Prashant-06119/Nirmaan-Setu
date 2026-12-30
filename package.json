@@ -3,7 +3,7 @@
   "version": "1.0.0-rc.1",
   "description": "Voice-first commerce SaaS for Indian small businesses",
   "scripts": {
-    "test": "node --experimental-strip-types --test tests/unit.test.ts",
+    "test": "node --experimental-strip-types --test tests/unit.test.ts && node --experimental-loader ./tests/server-only-loader.mjs --experimental-strip-types --test tests/ai-provider.test.ts tests/provider-response.test.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

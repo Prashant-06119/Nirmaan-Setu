@@ -1,6 +1,6 @@
-import { readProviderJson, isCompleteProviderResponse } from './provider-response';
+import { readProviderJson, isCompleteProviderResponse } from './provider-response.ts';
 import 'server-only';
-import {applyProposal,compactContext} from './ai-contract';
+import {applyProposal,compactContext} from './ai-contract.ts';
 import type {z} from 'zod';
 import type {followUpSchema} from './ai-contract';
 import type {Store} from './schema';
