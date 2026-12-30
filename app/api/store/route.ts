@@ -11,7 +11,7 @@ export async function GET(req:Request){try{
   client.from('storefronts').select('id,slug,name:draft->>name,is_primary,updated_at').eq('owner_id',user.id).order('is_primary',{ascending:false}).order('updated_at',{ascending:false}).limit(10),
   site?client.from('storefront_versions').select('id,snapshot,created_at').eq('owner_id',user.id).eq('storefront_id',site.id).order('created_at',{ascending:false}).limit(30):Promise.resolve({data:[],error:null}),
   client.from('subscriptions').select('plan,status,pending_plan,updated_at').eq('owner_id',user.id).maybeSingle(),
-  client.from('ai_credits').select('id',{count:'exact',head:true}).eq('owner_id',user.id).gte('created_at',new Date(Date.UTC(new Date().getUTCFullYear(),new Date().getUTCMonth(),1)).toISOString()),
+  client.from('ai_credits').select('id',{count:'exact',head:true}).eq('owner_id',user.id).in('status',['reserved','succeeded']).gte('created_at',new Date(Date.UTC(new Date().getUTCFullYear(),new Date().getUTCMonth(),1)).toISOString()),
   admin.rpc('site_analytics',{p_user:user.id,p_site:site?.id||null,p_days:period==='all'?0:Number(period)})
  ]);
  if([sites,versions,subscription,credits].some(x=>x.error))return err('Database unavailable. Apply the NirmaanSetu schema.',503);

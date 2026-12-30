@@ -7,8 +7,9 @@ Use the NirmaanSetu project, NOT Yuktam. Verify the project ref and Vercel's NEX
 3. supabase/migrations/20261230040000_release_candidate.sql
 4. supabase/migrations/20261230050507_advanced_workspace.sql
 5. supabase/migrations/20261230061036_multi_store_jobs_domains.sql
+6. supabase/migrations/20261230093252_refund_failed_ai_credits.sql
 
-Apply only pending migrations after checking the read-only preflight against the correct project; do not rerun previously applied SQL. If the first four are already installed, apply file 5 only. All preflight rows must be true before promoting RC.3. Existing shops become primary shops. Back up before migration; never apply SQL to Yuktam. Once owners create multiple stores, do not roll the app back to an older one-store client (its reads assume one row per owner). Use a compatible RC.3 patch instead. Do not ignore an SQL error or disable RLS.
+Apply only pending migrations after checking the read-only preflight against the correct project; do not rerun previously applied SQL. If the first four are already installed, apply files 5 and 6 only. If the first five are installed, apply file 6 only. All preflight rows must be true before promoting RC.3. Existing shops become primary shops. Back up before migration; never apply SQL to Yuktam. Once owners create multiple stores, do not roll the app back to an older one-store client (its reads assume one row per owner). Use a compatible RC.3 patch instead. Do not ignore an SQL error or disable RLS.
 
 ## 2. Local setup (PowerShell)
 Extract the archive to a separate folder. Keep your original project as backup. Copy your existing .env.local privately or create from .env.example. Do not commit it. Verify Node 24.

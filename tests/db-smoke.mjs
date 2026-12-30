@@ -138,5 +138,21 @@ try {
  console.log('Platform SQL passed: primary compatibility, per-store versions/analytics/history, owner-only domain claims, verified public mapping, generation job idempotency and expiry.');
  await db.exec('reset role;set role service_role');await db.query("delete from public.published_storefronts where slug=$1",[slug]);r=await db.query("select public.record_shop_event($1,'pageview',null,$2) ok",[slug,'b'.repeat(64)]);assert.equal(r.rows[0].ok,false);
  console.log('SQL hardening passed: asset path/ownership, stale draft rejection, private storage RLS (metadata stand-in), global AI and burst limits, analytics throttling, audit, unpublish.');
+ // Failed requests do not consume the monthly plan, but remain counted against the burst/day ceilings.
+ await db.exec('reset role');
+ const c='99999999-9999-4999-9999-999999999999';
+ await db.query('insert into auth.users(id) values($1)',[c]);
+ await db.exec('set role service_role');
+ await db.query("insert into public.ai_credits(owner_id,kind,status,created_at) select $1,'generate','failed',now()-interval '2 minutes' from generate_series(1,5)",[c]);
+ const attempts=(await db.query("select count(*)::int n from public.ai_credits where created_at>=date_trunc('day',now())")).rows[0].n;
+ assert.equal((await db.query("select public.reserve_ai_credit_v2($1,'generate',$2) id",[c,attempts])).rows[0].id,null);
+ for(let i=0;i<5;i++){const credit=(await db.query("select public.reserve_ai_credit_v2($1,'generate',1000) id",[c])).rows[0].id;assert.ok(credit);await db.query("update public.ai_credits set status='succeeded',created_at=now()-interval '2 minutes' where id=$1",[credit]);}
+ assert.equal((await db.query("select public.reserve_ai_credit_v2($1,'generate',1000) id",[c])).rows[0].id,null);
+ assert.equal((await db.query("select count(*)::int n from public.ai_credits where owner_id=$1 and status='failed'",[c])).rows[0].n,5);
+ const d='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa';
+ await db.exec('reset role');await db.query('insert into auth.users(id) values($1)',[d]);await db.exec('set role service_role');
+ for(let i=0;i<4;i++){const credit=(await db.query("select public.reserve_ai_credit_v2($1,'generate',1000) id",[d])).rows[0].id;assert.ok(credit);await db.query("update public.ai_credits set status='failed' where id=$1",[credit]);}
+ assert.equal((await db.query("select public.reserve_ai_credit_v2($1,'generate',1000) id",[d])).rows[0].id,null);
+ console.log('Credit refund SQL passed: failed requests retained, monthly allowance restored, global and failed-request burst caps unchanged.');
  console.log('SQL smoke passed: migration, private draft isolation, cross-tenant denial, service-only mutation, snapshot isolation, free product limit, credit cap, billing event idempotency and public publishing.');
 } finally {await db.close()}
