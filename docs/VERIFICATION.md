@@ -28,3 +28,11 @@ Per-shop custom domain routing/verification, team and multi-shop accounts, payme
 - Two synthetic Groq generation calls and one synthetic speech call ran through `lib/ai.ts`. The targeted generation added Espresso at 100 rupees; the broader cafe request was interpreted as a product. The synthetic speech was transcribed as expected. These are limited provider smokes, not end-to-end or regional accuracy validation.
 - A read-only Auth settings probe on the configured Supabase endpoint returned HTTP 200. Publishable-key HEAD probes with limit=0 for `ai_credits` and `media_assets` returned HTTP 404; this does not establish whether the tables exist or verify RLS. No hosted database writes or migration were performed. The configured dashboard project is labelled production.
 - Phase 0 remains incomplete: hosted schema, Auth, RLS, Storage, and the full acceptance flow still need validation on a dedicated test project.
+
+## Dedicated Phase 0 live acceptance — 30 December 2026
+This supersedes the incomplete status in the preceding smoke note. On a dedicated test project, the three migration scripts were run in SQL Editor (not recorded as CLI migrations). Structural preflight returned 23/23 true.
+
+- The synthetic live acceptance passed real speech transcription, transcript-to-store generation, a factual-price follow-up, and a real AI edit. Speech accuracy was not benchmarked.
+- It passed private draft and public publish, actual Storage, cross-tenant denial, analytics, and unpublish access revocation.
+- The script returned to the prompt without a cleanup error; two synthetic delete-account requests returned HTTP 200. Independent cleanup verification is pending.
+- This was a test-project acceptance, not a production deployment or proof of production readiness. Live payments, email delivery, and regional speech accuracy remain unverified.
